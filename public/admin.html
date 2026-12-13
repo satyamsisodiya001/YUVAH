@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>YUVAH admin</title><link rel="stylesheet" href="styles.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head><body><main>
+<form id="login" class="glass" style="max-width:380px;margin:auto"><h2>YUVAH admin</h2><label>Passcode<input id="pass" type="password" required></label><button>Log in</button></form><p id="msg" role="status"></p>
+<div id="app" hidden><div id="tabs"></div>
+<form id="edit" class="glass" hidden></form><div id="qr" class="glass" hidden></div>
+<div class="glass"><input id="q" placeholder="Search name, state, course, status"><button id="add">Add new</button><button id="csv">Export CSV</button><div class="scroll"><table id="tb"></table></div></div></div>
+</main><script src="app.js"></script><script>
+const YN='Yes,No', lead=k=>FORMS[k]+'|status:New,Contacted,Visited,Converted,Closed|notes~';
+const S={inquiries:lead('inquiries'),programs:'title*|type:Internship,Awareness|description~|duration|link|note~|active:Yes,No',
+internships:FORMS.internships.replace(/\*/g,'')+'|status:Pending,Approved,Rejected,Active,Completed|notes~',partners:lead('partners'),
+notices:`title*|message*~|tag:NEW,ADMISSION,HOSTEL,INTERNSHIP,URGENT|link|pinned:No,Yes|active:${YN}`,
+hostels:`name*|gender:Boys,Girls|area:Knowledge Park II,Knowledge Park III,Pari Chowk,Alpha/Beta/Gamma|room:AC,Non-AC|sharing|rent|amenities|active:${YN}`,
+certificates:'cert_id*|name*|college*|role*|start@|end@|summary~|issued@|status:Verified,Revoked',settings:'whatsapp|instagram|linkedin'};
+let kind='inquiries', rows=[], editing={};
+const run=f=>async e=>{e?.preventDefault?.();$('#msg').textContent='';try{await f(e)}catch(x){$('#msg').textContent=x.message;if(x.message==='Please log in'){$('#app').hidden=true;$('#login').hidden=false}}};
+const shown=()=>rows.filter(r=>JSON.stringify(Object.values(r.data)).toLowerCase().includes($('#q').value.toLowerCase()));
+function draw(){$('#tb').innerHTML=shown().map(r=>`<tr data-id="${r.id}"><td>${Object.entries(r.data).filter(([k,v])=>v&&k!=='consent').map(([k,v])=>`${esc(k)}: <b>${esc(v)}</b>`).join('<br>')}</td><td><button data-a="edit">Edit</button><button data-a="del">Delete</button>${kind==='certificates'?'<button data-a="qr">Link and QR</button>':kind==='internships'?'<button data-a="ok">Approve</button><button data-a="cert">Make certificate</button>':''}</td></tr>`).join('')||'<tr><td>Nothing here yet.</td></tr>'}
+async function load(k=kind){kind=k;rows=await api('admin?kind='+k);$('#login').hidden=true;$('#app').hidden=false;$('#edit').hidden=$('#qr').hidden=true;draw()}
+function open_(data,id){editing={id,data};const e=$('#edit');e.innerHTML=fields(S[kind],data)+'<button>Save</button>';e.hidden=false;e.scrollIntoView()}
+const nextId=()=>{const y=new Date().getFullYear(),n=Math.max(0,...rows.map(r=>+(r.data.cert_id?.match(/-(\d+)$/)?.[1]||0)));return `YUV-${y}-${String(n+1).padStart(3,'0')}`};
+const add=()=>kind==='settings'&&rows[0]?open_(rows[0].data,rows[0].id):open_(kind==='certificates'?{cert_id:nextId()}:{});
+$('#tabs').innerHTML=Object.keys(S).map(k=>`<button data-k="${k}">${k==='internships'?'applications':k}</button>`).join('')+'<button id="out" class="cta">Log out</button>';
+$('#tabs').onclick=run(async e=>{if(e.target.id==='out'){await api('admin-logout',{});location.reload()}else if(e.target.dataset.k)await load(e.target.dataset.k)});
+$('#login').onsubmit=run(async()=>{await api('admin-login',{passcode:$('#pass').value});await load()});
+$('#edit').onsubmit=run(async e=>{await api('admin',{kind,id:editing.id,data:{...editing.data,...Object.fromEntries(new FormData(e.target))}});await load()});
+$('#add').onclick=add;$('#q').oninput=draw;
+$('#tb').onclick=run(async e=>{const b=e.target,a=b.dataset.a;if(!a)return;const r=rows.find(x=>x.id==b.closest('tr').dataset.id);
+  if(a==='ok'){await api('admin',{kind,id:r.id,data:{...r.data,status:'Approved'}});await load()}
+  if(a==='edit')open_(r.data,r.id);
+  if(a==='del'){if(b.textContent==='Delete'){b.textContent='Tap again';return}await api('admin',{kind,op:'delete',id:r.id});await load()}
+  if(a==='qr'){const url=`${location.origin}/verify.html?id=${encodeURIComponent(r.data.cert_id)}`,q=$('#qr');q.innerHTML=`<p>${esc(url)}</p>`;q.hidden=false;new QRCode(q,{text:url,width:240,height:240});navigator.clipboard?.writeText(url);q.scrollIntoView()}
+  if(a==='cert'){const d=r.data;await load('certificates');open_({cert_id:nextId(),name:d.name,college:d.college,role:d.program||d.track})}});
+$('#csv').onclick=()=>{const keys=[...new Set(shown().flatMap(r=>Object.keys(r.data)))],cell=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+[keys,...shown().map(r=>keys.map(k=>r.data[k]))].map(x=>x.map(cell).join(',')).join('\n')],{type:'text/csv'}));a.download=`yuvah-${kind}.csv`;a.click()};
+run(()=>load())().then(()=>{if(!$('#login').hidden)$('#msg').textContent=''});
+</script></body></html>

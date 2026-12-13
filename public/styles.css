@@ -1,0 +1,18 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;600&display=swap');
+*{box-sizing:border-box}body{margin:0;color:#3D525C;font:16px/1.6 Inter,system-ui,sans-serif;background:radial-gradient(circle at 8% 15%,#1f8a7050,transparent 30%),radial-gradient(circle at 92% 8%,#e8a03860,transparent 30%),radial-gradient(circle at 85% 80%,#c95b4840,transparent 30%),radial-gradient(circle at 12% 88%,#1677b340,transparent 30%),linear-gradient(#FFFBF4,#F3F9FA) fixed}
+h1,h2,h3{font-family:'Plus Jakarta Sans',sans-serif;color:#132A34;line-height:1.2}
+main,footer{max-width:1100px;margin:auto;padding:16px}
+a{color:#156E84}nav{position:sticky;top:0;z-index:2;display:flex;gap:14px;align-items:center;overflow-x:auto;white-space:nowrap;padding:8px 16px}
+nav img{width:44px;height:44px}
+.glass{background:#ffffff9e;border:1px solid #ffffffc7;box-shadow:0 8px 32px #156e8414;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-radius:20px;padding:18px;margin-bottom:14px}
+nav.glass{border-radius:0}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+label{display:block;font-weight:600;margin-bottom:10px;text-transform:capitalize}
+input,select,textarea{display:block;width:100%;padding:11px;font:inherit;border:1px solid #156e8450;border-radius:12px;background:#fff}
+input[type=checkbox]{display:inline;width:auto;margin-right:8px}
+button,.btn{display:inline-block;border:0;border-radius:99px;padding:10px 18px;font:600 15px Inter,sans-serif;background:#156E84;color:#fff;text-decoration:none;cursor:pointer;margin:2px}
+button:hover,.btn:hover{background:#0F5364}.cta{background:#E8A038;color:#132A34}
+.wa{position:fixed;right:14px;bottom:14px;background:#1F8A70;z-index:3}
+table{width:100%;border-collapse:collapse;font-size:14px}td{border-bottom:1px solid #156e8430;padding:8px;vertical-align:top}.scroll{overflow-x:auto}
+footer{padding-bottom:90px}[hidden]{display:none!important}
+a.glass{display:block;color:inherit;text-decoration:none}.wa{right:auto;left:14px}
