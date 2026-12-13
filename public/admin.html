@@ -1,0 +1,70 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>YUVAH admin</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script></head><body><main><div class="brand"><img src="logo.png" alt="YUVAH logo"><div><b>YUVAH</b><span>Admission admin</span></div></div>
+<form id="login" class="glass" style="max-width:380px;margin:auto"><h2>Admin login</h2><label>Passcode<input id="pass" type="password" required></label><button>Log in</button></form>
+<p id="msg" role="status"></p>
+<div id="app" hidden>
+<div class="row"><button id="t1">Enquiries</button><button id="t2" class="alt">Edit form</button><button id="out" class="alt">Log out</button></div>
+<section id="list" class="glass"><h2 id="stats"></h2>
+<div class="row"><input id="q" placeholder="Search name, number, course, college"><select id="st"></select><button id="xl">Export Excel</button></div>
+<div class="scroll"><table id="tb"></table></div>
+<div class="row"><button id="prev" class="alt">Newer</button><button id="next" class="alt">Older</button></div></section>
+<section id="edit" class="glass" hidden><h2>Edit form</h2>
+<label>Heading<input id="title"></label><label>Subheading<input id="subtitle"></label><label>Contact number (call and WhatsApp buttons)<input id="phone"></label>
+<label><input type="checkbox" id="open">Accept new enquiries</label>
+<div id="fe"></div><div class="row"><button id="add" class="alt">Add field</button><button id="save">Save changes</button></div></section>
+</div></main><script src="common.js"></script><script>
+const S=['New','Called','Interested','Admitted','Closed'];
+let passcode=sessionStorage.getItem('pc')||'', cfg, rows=[], offset=0;
+const call=b=>api({...b,passcode});
+const run=fn=>async e=>{e?.preventDefault();$('#msg').textContent='';try{await fn()}catch(x){$('#msg').textContent=x.message}};
+const opts=(a,v)=>a.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('');
+const when=d=>new Date(d).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'});
+$('#st').innerHTML='<option value="">All statuses</option>'+opts(S);
+async function load(editor){
+  const r=await call({action:'list',q:$('#q').value,status:$('#st').value,offset});
+  rows=r.rows; $('#login').hidden=true; $('#app').hidden=false;
+  const s=r.stats; $('#stats').textContent=`${s.total} enquiries, ${s.today} today, ${s.fresh} new, ${s.hostel} need hostel`;
+  if(editor||!cfg){cfg=r.config;draw()}
+  $('#tb').innerHTML='<tr><th>Student</th><th>Details</th><th>Status and note</th><th></th></tr>'+rows.map(x=>`<tr data-id="${x.id}">
+  <td><b>${esc(x.data.name)}</b><br><a class="btn" href="tel:${esc(x.data.mobile)}">${esc(x.data.mobile)}</a><br>#${x.id}, ${esc(when(x.created_at))}</td>
+  <td>${cfg.fields.filter(f=>!['name','mobile'].includes(f.key)&&x.data[f.key]).map(f=>`${esc(f.label)}: <b>${esc(x.data[f.key])}</b>`).join('<br>')}</td>
+  <td><select>${opts(S,x.status)}</select><input value="${esc(x.note)}" placeholder="Note"></td>
+  <td><button class="alt" data-del>Delete</button></td></tr>`).join('');
+  $('#prev').disabled=!offset; $('#next').disabled=rows.length<50;
+}
+function draw(){
+  for(const k of ['title','subtitle','phone']) $('#'+k).value=cfg[k];
+  $('#open').checked=cfg.open;
+  $('#fe').innerHTML=cfg.fields.map((f,i)=>`<fieldset class="glass" data-i="${i}" style="margin-bottom:12px"><div class="row">
+  <input data-p="label" value="${esc(f.label)}" aria-label="Label"><select data-p="type" aria-label="Type">${opts(['text','tel','percent','select','suggest'],f.type)}</select></div>
+  <label>Choices, one per line (for select and suggest)<textarea data-p="options" rows="3">${esc(f.options.join('\n'))}</textarea></label>
+  <div class="row"><span><input type="checkbox" data-p="required" ${f.required?'checked':''}>Required</span><span><input type="checkbox" data-p="on" ${f.on?'checked':''}>Show</span>
+  <button class="alt" data-up>Move up</button>${['name','mobile'].includes(f.key)?'':'<button class="alt" data-rm>Remove</button>'}</div></fieldset>`).join('');
+}
+$('#fe').oninput=e=>{const t=e.target,f=cfg.fields[t.closest('[data-i]').dataset.i],p=t.dataset.p;
+  f[p]=t.type==='checkbox'?t.checked:p==='options'?t.value.split('\n').map(s=>s.trim()).filter(Boolean):t.value};
+$('#fe').onclick=e=>{const d=e.target.dataset,i=+e.target.closest('[data-i]')?.dataset.i;
+  if('up' in d&&i){[cfg.fields[i-1],cfg.fields[i]]=[cfg.fields[i],cfg.fields[i-1]];draw()}
+  if('rm' in d){cfg.fields.splice(i,1);draw()}};
+$('#add').onclick=()=>{cfg.fields.push({key:'f'+Date.now(),label:'New question',type:'text',options:[],required:false,on:true});draw()};
+$('#save').onclick=run(async()=>{for(const k of ['title','subtitle','phone'])cfg[k]=$('#'+k).value;cfg.open=$('#open').checked;
+  await call({action:'save',config:cfg});$('#msg').textContent='Changes saved';scrollTo(0,0)});
+$('#tb').onchange=e=>run(async()=>{const tr=e.target.closest('tr');await call({action:'update',id:+tr.dataset.id,status:tr.querySelector('select').value,note:tr.querySelector('input').value});$('#msg').textContent='Saved'})();
+$('#tb').onclick=e=>{const b=e.target;if(!('del' in b.dataset))return;
+  if(b.textContent==='Delete'){b.textContent='Tap again to delete';return}
+  run(async()=>{await call({action:'delete',id:+b.closest('tr').dataset.id});await load()})()};
+$('#xl').onclick=run(async()=>{
+  const all=[];let r;
+  do{r=await call({action:'list',q:$('#q').value,status:$('#st').value,offset:all.length,limit:2000});all.push(...r.rows)}while(r.rows.length===2000);
+  const data=all.map(x=>({ID:x.id,Date:when(x.created_at),...Object.fromEntries(cfg.fields.map(f=>[f.label,x.data[f.key]||''])),Status:x.status,Note:x.note}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(data),'Enquiries');XLSX.writeFile(wb,'yuvah-enquiries.xlsx')});
+let timer;$('#q').oninput=()=>{clearTimeout(timer);timer=setTimeout(run(()=>{offset=0;return load()}),400)};
+$('#st').onchange=run(()=>{offset=0;return load()});
+$('#next').onclick=run(()=>{offset+=50;return load()});$('#prev').onclick=run(()=>{offset-=50;return load()});
+const tab=e=>{$('#list').hidden=!e;$('#edit').hidden=e;$('#t1').className=e?'':'alt';$('#t2').className=e?'alt':''};
+$('#t1').onclick=run(()=>{tab(true);return load()});$('#t2').onclick=()=>tab(false);
+$('#login').onsubmit=run(async()=>{passcode=$('#pass').value;await load(true);sessionStorage.setItem('pc',passcode)});
+$('#out').onclick=()=>{sessionStorage.clear();location.reload()};
+if(passcode) run(()=>load(true))();
+</script></body></html>

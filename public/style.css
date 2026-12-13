@@ -1,0 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap');
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#173f4d;font:16px/1.5 Figtree,system-ui,sans-serif;background:radial-gradient(circle at 8% 12%,#e8a84cb0 0,transparent 34%),radial-gradient(circle at 92% 8%,#1f7a99a0 0,transparent 34%),radial-gradient(circle at 85% 90%,#a44f7c80 0,transparent 34%),radial-gradient(circle at 10% 92%,#2b917f80 0,transparent 34%),radial-gradient(circle at 50% 55%,#cc5f4a40 0,transparent 30%),#fdf6ec;background-attachment:fixed}
+h1,h2{font-family:'Bricolage Grotesque',sans-serif;line-height:1.08;margin:0 0 12px;color:#17627c}
+h1{font-size:clamp(2.1rem,5.5vw,3.8rem)}
+main{max-width:1150px;margin:auto;padding:32px 16px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px;align-items:start}
+.brand{display:flex;gap:14px;align-items:center;margin-bottom:24px}
+.brand img{width:96px;height:96px;flex:none}
+.brand b{display:block;font:800 2rem/1 'Bricolage Grotesque',sans-serif;color:#1f7a99}
+.glass{background:#ffffff70;border:1px solid #ffffffd0;border-radius:24px;padding:24px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 50px #17627c26,inset 0 1px #fff}
+label{display:block;font-weight:600;margin-bottom:14px}
+input,select,textarea{display:block;width:100%;margin-top:5px;padding:11px 13px;font:inherit;color:#173f4d;background:#ffffffa6;border:1px solid #1f7a9950;border-radius:12px}
+input[type=checkbox]{display:inline;width:auto;margin-right:8px}
+a{color:#17627c}
+button,.btn{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:12px;padding:11px 18px;background:#17627c;color:#fff;text-decoration:none;display:inline-block}
+button.alt{background:#e8a84c;color:#3b2a0c}
+:focus-visible{outline:3px solid #e8a84c;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.row>input,.row>select{flex:1;min-width:150px;width:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #17627c30;vertical-align:top}
+[hidden]{display:none!important}
